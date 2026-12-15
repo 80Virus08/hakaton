@@ -1,0 +1,31 @@
+services:
+  db:
+    image: mariadb:10.11
+    restart: always
+    environment:
+      MYSQL_DATABASE: smart_schedule
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    volumes:
+      - ./database.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    image: php:8.2-apache
+    restart: always
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: smart_schedule
+      DB_USER: root
+      DB_PASS: ""
+    volumes:
+      - .:/var/www/html
+    command: bash -c "docker-php-ext-install pdo pdo_mysql && apache2-foreground"
+    depends_on:
+      db:
+        condition: service_healthy
